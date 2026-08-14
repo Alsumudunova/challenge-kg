@@ -1,6 +1,6 @@
 import { initializeApp, getApps, getApp } from "firebase/app";
 import { getAuth, GoogleAuthProvider } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
+import { initializeFirestore } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
 
 // Firebase config is safe to expose in the frontend bundle (it is not a secret,
@@ -17,6 +17,15 @@ const firebaseConfig = {
 export const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 
 export const auth = getAuth(app);
-export const db = getFirestore(app);
+
+// Some networks (corporate firewalls, certain ISPs, antivirus SSL inspection)
+// break the QUIC/WebSocket connection Firestore prefers, surfacing as
+// "client is offline" even with a working internet connection.
+// auto-detecting long-polling falls back to plain HTTP requests when that
+// happens, trading a bit of latency for reliability.
+export const db = initializeFirestore(app, {
+  experimentalAutoDetectLongPolling: true,
+});
+
 export const storage = getStorage(app);
 export const googleProvider = new GoogleAuthProvider();
