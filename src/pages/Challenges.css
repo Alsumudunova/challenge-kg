@@ -1,0 +1,35 @@
+.challenges-header {
+  margin-bottom: 16px;
+}
+
+.category-filter,
+.sort-row {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  margin-bottom: 12px;
+}
+
+.chip {
+  flex: 0 0 auto;
+  border: 1.5px solid var(--color-border);
+  background: var(--color-white);
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  min-height: 36px;
+}
+
+.chip.active {
+  background: var(--color-navy);
+  border-color: var(--color-navy);
+  color: var(--color-white);
+}
+
+.sort-row {
+  margin-bottom: 24px;
+}

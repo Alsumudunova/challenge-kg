@@ -1,0 +1,58 @@
+.dashboard-header {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  margin-bottom: 8px;
+}
+
+.dashboard-header h1 {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--color-navy);
+}
+
+.dashboard-header p {
+  color: var(--color-text-muted);
+  font-size: 14px;
+  margin-top: 4px;
+}
+
+.dashboard-stats {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dashboard-xp-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 16px 0 24px;
+}
+
+.daily-task-card {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.daily-task-title {
+  font-weight: 800;
+  font-size: 16px;
+  color: var(--color-navy);
+}
+
+.daily-task-desc {
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+@media (min-width: 640px) {
+  .dashboard-header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}

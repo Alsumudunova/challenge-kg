@@ -1,0 +1,36 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isImage() {
+      return request.resource.contentType.matches('image/.*');
+    }
+
+    function underSizeLimit() {
+      return request.resource.size < 5 * 1024 * 1024; // 5MB
+    }
+
+    // avatars/{userId}/...  — only the owner can upload their own avatar.
+    match /avatars/{userId}/{fileName} {
+      allow read: if true;
+      allow write: if isSignedIn() && request.auth.uid == userId && isImage() && underSizeLimit();
+    }
+
+    // challenge-covers/{authorId}/...  — only the challenge author uploads its cover.
+    match /challenge-covers/{authorId}/{fileName} {
+      allow read: if true;
+      allow write: if isSignedIn() && request.auth.uid == authorId && isImage() && underSizeLimit();
+    }
+
+    // progress/{userId}/...  — only the owner can upload their own progress photo.
+    match /progress/{userId}/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && request.auth.uid == userId && isImage() && underSizeLimit();
+    }
+  }
+}

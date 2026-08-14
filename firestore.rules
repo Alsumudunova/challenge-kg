@@ -1,0 +1,107 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // ---------- users/{userId} ----------
+    // Anyone signed in can read profiles (leaderboard, author info, profile pages).
+    // Only the owner can create/update their own doc; role can never be self-escalated.
+    // Only an admin can change `role`. Nobody deletes a user document from the client.
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isOwner(userId) && request.resource.data.role == 'user';
+      allow update: if isAdmin() ||
+        (isOwner(userId) && request.resource.data.role == resource.data.role);
+      allow delete: if false;
+    }
+
+    // ---------- challenges/{challengeId} ----------
+    // Public challenges are readable by anyone; private ones only by signed-in users
+    // (app-level: only those with the link). Only the author or an admin can edit/delete.
+    match /challenges/{challengeId} {
+      allow read: if resource.data.visibility == 'public' || isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
+      allow update: if isSignedIn() &&
+        (resource.data.authorId == request.auth.uid || isAdmin());
+      allow delete: if isSignedIn() &&
+        (resource.data.authorId == request.auth.uid || isAdmin());
+    }
+
+    // ---------- participations/{id} ----------
+    // Doc id convention: `${userId}_${challengeId}`. A user can only create/update
+    // their own participation; nobody can edit someone else's join/progress record.
+    match /participations/{participationId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() &&
+        request.resource.data.userId == request.auth.uid &&
+        participationId == request.resource.data.userId + '_' + request.resource.data.challengeId;
+      allow update: if isSignedIn() &&
+        resource.data.userId == request.auth.uid;
+      allow delete: if false;
+    }
+
+    // ---------- progress/{id} ----------
+    // A user can only write their own daily progress; entries are immutable once
+    // created (no update) so history can't be rewritten. Read is open to signed-in
+    // users so challenge participants can see each other's log.
+    match /progress/{progressId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update: if false;
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    // ---------- comments/{id} ----------
+    match /comments/{commentId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      // Allow the like counter to be bumped by any signed-in user, but only the
+      // author (or admin) may edit/delete the comment text.
+      allow update: if isSignedIn() &&
+        (resource.data.userId == request.auth.uid || isAdmin() ||
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes']));
+      allow delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    // ---------- achievements/{id} ----------
+    // Read-only catalog managed by admins (Firebase Console / Admin SDK).
+    match /achievements/{achievementId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ---------- notifications/{id} ----------
+    // A user only ever reads/updates (marks read) their own notifications.
+    // Creation happens from trusted contexts (client action on your own behalf,
+    // e.g. inviting a friend, or a Cloud Function) — never on someone else's behalf
+    // except the invite/social case, which still targets a real existing user.
+    match /notifications/{notificationId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn();
+      allow update: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    // ---------- reports/{id} ----------
+    // Any signed-in user can file a report; only admins can read/resolve the queue.
+    match /reports/{reportId} {
+      allow read: if isAdmin();
+      allow create: if isSignedIn() && request.resource.data.reporterId == request.auth.uid;
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+  }
+}
