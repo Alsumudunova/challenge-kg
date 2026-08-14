@@ -24,7 +24,7 @@ export const auth = getAuth(app);
 // auto-detecting long-polling falls back to plain HTTP requests when that
 // happens, trading a bit of latency for reliability.
 export const db = initializeFirestore(app, {
-  experimentalAutoDetectLongPolling: true,
+  experimentalForceLongPolling: true,
 });
 
 export const storage = getStorage(app);
